@@ -34,6 +34,11 @@ where
 
     let mut indexes = receiver.into_iter().collect::<Vec<u64>>();
     indexes.sort_unstable();
+    // Every chunk scans 8 bytes past its own range so that a signature straddling a
+    // chunk boundary is not missed, which means a signature starting inside that
+    // overlap is reported by two chunks. The decoder schedules one block per entry,
+    // so a duplicate would decode and emit the same block twice.
+    indexes.dedup();
 
     indexes
 }
