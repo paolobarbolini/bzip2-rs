@@ -68,6 +68,17 @@ mod tests {
     }
 
     #[test]
+    fn finds_signature_at_bit_zero() {
+        let mut haystack = BLOCK_MAGIC.to_be_bytes()[2..].to_vec();
+        haystack.resize(1024, 0);
+
+        let haystack = Arc::<[u8]>::from(haystack);
+        let signatures = find_signatures_parallel(haystack, &NaiveThreadPool);
+
+        assert_eq!(signatures, vec![0]);
+    }
+
+    #[test]
     fn find_at_any_offsets() {
         for shift in 0..=80 {
             let mut haystack = vec![0u8; 1024];
