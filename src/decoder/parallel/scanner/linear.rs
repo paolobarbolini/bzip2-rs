@@ -4,6 +4,12 @@ use crate::decoder::block::BLOCK_MAGIC;
 
 /// Returns the bit offset into `buf` to `BLOCK_MAGIC`, or `None` if it's not found
 pub fn find_next_signature(buf: &[u8]) -> Option<u64> {
+    // The shift ladder below never tests bit 0 of a window, so a signature sitting at
+    // the very start of `buf` has to be checked on its own.
+    if buf.len() >= 6 && buf[..6] == BLOCK_MAGIC.to_be_bytes()[2..] {
+        return Some(0);
+    }
+
     for (byte_index, window) in buf.windows(8).enumerate().step_by(2) {
         let window = u64::from_be_bytes(window.try_into().expect("unreachable"));
 
@@ -42,6 +48,14 @@ pub fn find_next_signature(buf: &[u8]) -> Option<u64> {
 mod tests {
     use super::*;
     use crate::bitreader::BitReader;
+
+    #[test]
+    fn find_at_bit_zero() {
+        let mut haystack = BLOCK_MAGIC.to_be_bytes()[2..].to_vec();
+        haystack.extend_from_slice(&[0; 16]);
+
+        assert_eq!(find_next_signature(&haystack), Some(0));
+    }
 
     #[test]
     fn find_at_any_offset_0() {
